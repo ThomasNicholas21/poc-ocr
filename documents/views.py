@@ -1,6 +1,10 @@
+import io
 import os
+import zipfile
 
+from django.conf import settings
 from django.core.files.storage import FileSystemStorage
+from django.http import HttpResponse
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
@@ -15,6 +19,74 @@ from .services.imports.parsers import (
     PandasKeywordParser,
     XLSXKeywordParser,
 )
+from .services.reports.ai import AIPerformanceReportService
+
+
+class AIDownloadReportsView(APIView):
+    """
+    Endpoint to download all generated AI reports as a ZIP file.
+    """
+    def get(self, request, *args, **kwargs):
+        base_dir = getattr(settings, "BASE_DIR", os.getcwd())
+        reports_dir = os.path.join(base_dir, "ai_reports")
+
+        if not os.path.exists(reports_dir) or not os.listdir(reports_dir):
+            return Response(
+                {"error": "Nenhum relatório gerado ainda. Execute os endpoints de relatório primeiro."}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        zip_buffer = io.BytesIO()
+        with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
+            for root, _, files in os.walk(reports_dir):
+                for file in files:
+                    if file.endswith(".md"):
+                        file_path = os.path.join(root, file)
+                        zip_file.write(file_path, arcname=file)
+
+        response = HttpResponse(zip_buffer.getvalue(), content_type="application/zip")
+        response["Content-Disposition"] = 'attachment; filename="ai_reports.zip"'
+        return response
+
+
+class AILowVolumeReportView(APIView):
+    """
+    Endpoint to trigger the Low Volume AI Performance Report generation.
+    """
+    def get(self, request, *args, **kwargs):
+        service = AIPerformanceReportService()
+        result = service.generate_volume_report("low")
+        if result.get("status") in ["success", "skipped"]:
+            return Response(result, status=status.HTTP_200_OK)
+
+        return Response(result, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AIHighVolumeReportView(APIView):
+    """
+    Endpoint to trigger the High Volume AI Performance Report generation.
+    """
+    def get(self, request, *args, **kwargs):
+        service = AIPerformanceReportService()
+        result = service.generate_volume_report("high")
+        if result.get("status") in ["success", "skipped"]:
+            return Response(result, status=status.HTTP_200_OK)
+
+        return Response(result, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AIComparisonReportView(APIView):
+    """
+    Endpoint to trigger the final Comparison Report generation (Reduce step).
+    Reads the low and high volume reports to generate the architectural verdict.
+    """
+    def get(self, request, *args, **kwargs):
+        service = AIPerformanceReportService()
+        result = service.generate_comparison_report()
+        if result.get("status") == "success":
+            return Response(result, status=status.HTTP_200_OK)
+
+        return Response(result, status=status.HTTP_400_BAD_REQUEST)
 
 
 class BaseChartOfAccountImportView(APIView):
