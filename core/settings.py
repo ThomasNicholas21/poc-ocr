@@ -11,9 +11,17 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+import environ
 
 # Build paths inside the project like this: BASE_DIR / "subdir".
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+env = environ.Env()
+# Leia o arquivo .env se ele existir (opcional para ambientes de prod que injetam no OS)
+environ.Env.read_env(BASE_DIR / ".env")
+
+# Variáveis customizadas
+GEMINI_API_KEY = env("api_key", default=None)
 
 
 # Quick-start development settings - unsuitable for production
