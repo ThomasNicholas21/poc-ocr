@@ -3,7 +3,7 @@ from functools import wraps
 
 from django.db import connection, reset_queries
 
-from core.utils.logger import log_profile_data
+from core.utils.logger import get_tool_name_from_instance, log_profile_data
 
 
 def profile_db_queries(func):
@@ -42,7 +42,11 @@ def profile_db_queries(func):
             f"⏱️  Tempo total aguardando BD: {total_query_time:.4f}s",
             f"⏱️  Tempo total da função: {(end_time - start_time):.4f}s"
         ]
-        log_profile_data("🗄️  [PROFILER BANCO DE DADOS]", func.__name__, data_lines)
+
+        instance = args[0] if args else None
+        tool_name = get_tool_name_from_instance(instance)
+
+        log_profile_data(tool_name, "🗄️  [PROFILER BANCO DE DADOS]", func.__name__, data_lines)
 
         return result
 

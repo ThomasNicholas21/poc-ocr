@@ -5,7 +5,7 @@ from functools import wraps
 
 from django.http import HttpResponseBase
 
-from core.utils.logger import log_profile_data
+from core.utils.logger import get_tool_name_from_instance, log_profile_data
 
 
 def profile_cpu(func):
@@ -50,7 +50,11 @@ def profile_cpu(func):
 
         # Extract the formatted text and delegate it to our DRY logger helper
         data_lines = [string_stream.getvalue().strip()]
-        log_profile_data("🔥 [CPU PROFILER]", f"{func.__name__} (Top 10 bottlenecks)", data_lines)
+
+        instance = args[0] if args else None
+        tool_name = get_tool_name_from_instance(instance)
+
+        log_profile_data(tool_name, "🔥 [CPU PROFILER]", f"{func.__name__} (Top 10 bottlenecks)", data_lines)
 
         return result
 
