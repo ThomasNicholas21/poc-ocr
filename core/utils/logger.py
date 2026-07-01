@@ -1,6 +1,7 @@
 import logging
 import os
 from datetime import datetime
+from typing import Optional
 
 from django.conf import settings
 
@@ -66,7 +67,27 @@ def get_tool_logger(tool_name: str) -> logging.Logger:
     return logger
 
 
-def log_profile_data(tool_name: str, title: str, func_name: str, data_lines: list):
+def extract_file_name(*args, **kwargs) -> Optional[str]:
+    """
+    Attempts to extract the uploaded filename or file path from the function arguments.
+    Works for view methods (request.FILES) and service/parser methods (file_path).
+    """
+    if "file_path" in kwargs:
+        return os.path.basename(kwargs["file_path"])
+
+    for arg in args:
+        if isinstance(arg, str) and (arg.endswith('.csv') or arg.endswith('.xlsx')):
+            return os.path.basename(arg)
+
+    for arg in args:
+        if hasattr(arg, 'FILES') and arg.FILES:
+            for file in arg.FILES.values():
+                return getattr(file, "name", None)
+
+    return None
+
+
+def log_profile_data(tool_name: str, title: str, func_name: str, data_lines: list, file_name: str = None):
     """
     Outputs profiling data blocks in a standardized, DRY (Don't Repeat Yourself)
     format with decorative ASCII borders.
@@ -76,11 +97,16 @@ def log_profile_data(tool_name: str, title: str, func_name: str, data_lines: lis
         title (str): The emoji-prefixed title representing the type of profile.
         func_name (str): The name of the function that was profiled.
         data_lines (list of str): A list of strings containing the formatted metric lines to log.
+        file_name (str, optional): The name of the file being processed.
     """
     logger = get_tool_logger(tool_name)
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     logger.info(f"\n{'='*60}")
     logger.info(f"[{timestamp}] {title} - {func_name}")
+
+    if file_name:
+        logger.info(f"📄 Arquivo: {file_name}")
+
     logger.info(f"{'-'*60}")
     for line in data_lines:
         logger.info(line)

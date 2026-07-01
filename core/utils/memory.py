@@ -5,7 +5,7 @@ from functools import wraps
 
 from django.http import HttpResponseBase
 
-from core.utils.logger import get_tool_name_from_instance, log_profile_data
+from core.utils.logger import extract_file_name, get_tool_name_from_instance, log_profile_data
 
 
 def profile_performance(func):
@@ -74,8 +74,9 @@ def profile_performance(func):
 
         instance = args[0] if args else None
         tool_name = get_tool_name_from_instance(instance)
+        file_name = extract_file_name(*args, **kwargs)
 
-        log_profile_data(tool_name, "📊 [PROFILER MEMÓRIA/TEMPO]", func.__name__, data_lines)
+        log_profile_data(tool_name, "📊 [PROFILER MEMÓRIA/TEMPO]", func.__name__, data_lines, file_name=file_name)
 
         return result
 
