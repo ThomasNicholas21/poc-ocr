@@ -51,6 +51,12 @@ def profile_cpu(func):
         # Extract the formatted text and delegate it to our DRY logger helper
         data_lines = [string_stream.getvalue().strip()]
 
+        if isinstance(result, dict) and "message" in result and "registros importados" in str(result["message"]):
+            data_lines.insert(0, f"📈 {result['message']}")
+
+        elif isinstance(result, list):
+            data_lines.insert(0, f"📈 Linhas extraídas no Parser: {len(result)}")
+
         instance = args[0] if args else None
         tool_name = get_tool_name_from_instance(instance)
 

@@ -43,6 +43,12 @@ def profile_db_queries(func):
             f"⏱️  Tempo total da função: {(end_time - start_time):.4f}s"
         ]
 
+        if isinstance(result, dict) and "message" in result and "registros importados" in str(result["message"]):
+            data_lines.insert(0, f"📈 {result['message']}")
+
+        elif isinstance(result, list):
+            data_lines.insert(0, f"📈 Linhas extraídas no Parser: {len(result)}")
+
         instance = args[0] if args else None
         tool_name = get_tool_name_from_instance(instance)
 

@@ -66,6 +66,12 @@ def profile_performance(func):
             f"🗑️  Memória Retida (Possível Leak): {current_mb:.2f} MB"
         ]
 
+        if isinstance(result, dict) and "message" in result and "registros importados" in str(result["message"]):
+            data_lines.insert(0, f"📈 {result['message']}")
+
+        elif isinstance(result, list):
+            data_lines.insert(0, f"📈 Linhas extraídas no Parser: {len(result)}")
+
         instance = args[0] if args else None
         tool_name = get_tool_name_from_instance(instance)
 
